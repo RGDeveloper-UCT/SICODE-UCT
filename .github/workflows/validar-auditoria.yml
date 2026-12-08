@@ -88,9 +88,13 @@ jobs:
 
       - name: Probar backup y restauración real
         run: |
-          pg_dump -h localhost -U sicode_ci -d sicode_ci --format=plain --no-owner --no-privileges --file=/tmp/sicode_ci.sql
+          # Use the same PostgreSQL major version as the server, not the
+          # runner's default pg_dump (which may emit newer SET parameters).
+          PG_CONTAINER="${{ job.services.postgres.id }}"
+          docker exec "$PG_CONTAINER" pg_dump --version
+          docker exec "$PG_CONTAINER" pg_dump -U sicode_ci -d sicode_ci --format=plain --no-owner --no-privileges > /tmp/sicode_ci.sql
           test -s /tmp/sicode_ci.sql
           grep -q "PostgreSQL database dump" /tmp/sicode_ci.sql
-          createdb -h localhost -U sicode_ci sicode_restore_ci
-          psql -h localhost -U sicode_ci -d sicode_restore_ci --set ON_ERROR_STOP=on --file=/tmp/sicode_ci.sql >/dev/null
-          psql -h localhost -U sicode_ci -d sicode_restore_ci --set ON_ERROR_STOP=on --command="SELECT COUNT(*) FROM expedientes; SELECT COUNT(*) FROM registros_coordinacion; SELECT COUNT(*) FROM bitacora;" >/dev/null
+          docker exec "$PG_CONTAINER" createdb -U sicode_ci sicode_restore_ci
+          docker exec -i "$PG_CONTAINER" psql -U sicode_ci -d sicode_restore_ci --set ON_ERROR_STOP=on < /tmp/sicode_ci.sql >/dev/null
+          docker exec "$PG_CONTAINER" psql -U sicode_ci -d sicode_restore_ci --set ON_ERROR_STOP=on --command="SELECT COUNT(*) FROM expedientes; SELECT COUNT(*) FROM registros_coordinacion; SELECT COUNT(*) FROM bitacora; SELECT COUNT(*) FROM formularios_user; SELECT COUNT(*) FROM accesos_personal_uct;" >/dev/null
