@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ f.numero }} — Formulario USER{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/formulario_user.css') }}">
+<section class="panel panel-ancho user-panel">
+  <div class="encabezado-modulo"><div><h1>📋 {{ f.numero }}</h1><p>{{ tipos[f.tipo] }} · {{ f.fecha.strftime('%d/%m/%Y') }} · {{ f.estado }}</p></div><a class="boton-secundario" href="{{ url_for('formulario_user.inicio') }}">← Formularios USER</a></div>
+  <div class="user-acciones"><a class="boton" href="{{ url_for('formulario_user.archivo',formulario_id=f.id,formato='pdf') }}">📄 Descargar PDF oficio</a><a class="boton-secundario" href="{{ url_for('formulario_user.archivo',formulario_id=f.id,formato='xlsx') }}">📗 Excel individual</a><a class="boton-secundario" href="{{ url_for('formulario_user.inicio',personal_id=f.personal_id) }}">Historial de esta persona</a><a class="boton-secundario" href="{{ url_for('seguridad.actualizar_personal',persona_id=f.personal_id) }}">👥 PERSONAL UCT</a></div>
+  <div class="tarjeta user-seccion">
+    <h2>Identificación al momento de la emisión</h2>
+    <div class="user-campos">{% for c,n in [('nombre_completo','Nombre completo'),('cui','DPI/CUI'),('puesto','Puesto'),('jefe_inmediato','Jefe inmediato'),('puesto_jefe_inmediato','Puesto del jefe inmediato')] %}
+    <div><small>{{ n }}</small><p><strong>{{ '*********' ~ f.ficha[c][-4:] if c=='cui' else f.ficha[c] }}</strong></p></div>{% endfor %}</div>
+    <p>Emitido por {{ f.creador.nombre }} · Código {{ f.compromiso.codigo }} · Versión {{ f.compromiso.version }}</p>
+    <p>Los datos de emisión se conservan aunque posteriormente cambie PERSONAL UCT.</p>
+  </div>
+  <div class="tarjeta user-seccion"><h2>Cuentas y accesos incluidos</h2>
+    <div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Recurso</th><th>Cuenta</th><th>Perfil</th></tr></thead><tbody>{% for r in f.recursos %}<tr><td>{{ r.nombre }}</td><td>{{ r.cuenta or '—' }}</td><td>{{ r.perfil or '—' }}</td></tr>{% endfor %}</tbody></table></div>
+    {% if f.numero_oficio %}<p>Oficio: {{ f.numero_oficio }}</p>{% endif %}
+    <p>Vigencia: {{ f.vigencia.strftime('%d/%m/%Y') if f.vigencia else ('No aplica' if f.tipo=='INACTIVACION' else 'Durante funciones autorizadas') }}</p>
+  </div>
+  <div class="tarjeta user-seccion"><h2>✍️ Constancia de firmas físicas</h2>
+    {% if f.firma_registrada_en %}<p>Recepción física: {{ f.firma_fecha.strftime('%d/%m/%Y') }} · Referencia: {{ f.firma_referencia }}</p>
+    {% else %}<form method="post" action="{{ url_for('formulario_user.registrar_firma',formulario_id=f.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="user-campos"><label>Fecha real de recepción del documento *<input type="date" name="firma_fecha" value="{{ hoy }}" required></label><label>Referencia de archivo físico *<input name="firma_referencia" maxlength="180" required placeholder="Libro, folio o referencia"></label></div>
+      <p><label><input type="checkbox" name="confirmacion" value="si" required> Verifiqué el documento físico con las cuatro firmas correspondientes.</label></p>
+      <button class="boton" type="submit">Registrar constancia</button>
+    </form>{% endif %}
+  </div>
+  <div class="tarjeta user-seccion"><h2>🛠️ Ejecución documentada</h2>
+    {% if f.ejecutado_en %}<p>Gestión registrada como ejecutada. {% if f.boleta %}Boleta vinculada: <a href="{{ url_for('soporte_tecnico.detalle',boleta_id=f.boleta.id) }}">{{ f.boleta.numero_boleta }}</a>{% endif %}</p>
+    {% elif f.firma_registrada_en %}
+    <form method="post" action="{{ url_for('formulario_user.confirmar_ejecucion',formulario_id=f.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Boleta de soporte de esta persona (opcional)<select name="boleta_id"><option value="">Sin boleta vinculada</option>{% for b in boletas %}<option value="{{ b.id }}">{{ b.numero_boleta }} · {{ b.estado_legible }}</option>{% endfor %}</select></label>
+      <p><label><input type="checkbox" name="confirmacion" value="si" required> Confirmo que la gestión fue ejecutada y verificada por los medios autorizados.</label></p>
+      <button type="submit" class="boton">Confirmar ejecución y actualizar accesos documentados</button>
+    </form>{% else %}<p>Primero registre la recepción del documento firmado.</p>{% endif %}
+    <small>SICODE registra el resultado administrativo; no crea ni modifica cuentas externas.</small>
+  </div>
+  <div class="tarjeta user-seccion"><h2>Accesos actualmente documentados de la persona</h2>
+    <div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Recurso</th><th>Cuenta</th><th>Perfil</th><th>Estado</th><th>Vigencia</th><th>Última gestión</th></tr></thead><tbody>
+    {% for a in accesos %}<tr><td>{{ recursos[a.recurso] }}</td><td>{{ a.cuenta or '—' }}</td><td>{{ a.perfil or '—' }}</td><td>{{ 'Inactivo' if not a.activo else ('Vencido' if a.vigencia and a.vigencia.isoformat()<hoy else 'Activo documentado') }}</td><td>{{ a.vigencia.strftime('%d/%m/%Y') if a.vigencia else '—' }}</td><td><a href="{{ url_for('formulario_user.detalle',formulario_id=a.ultimo_formulario_id) }}">{{ a.ultimo_formulario.numero }}</a></td></tr>{% else %}<tr><td colspan="6">No hay accesos con ejecución registrada.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</section>
+{% endblock %}

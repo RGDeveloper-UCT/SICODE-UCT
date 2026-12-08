@@ -1,0 +1,22 @@
+/* Usa los componentes de SICODE; animaciones locales y respetuosas con movimiento reducido. */
+.user-panel { animation: user-aparecer .22s ease-out; }
+.user-panel .user-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:12px; margin:14px 0; }
+.user-panel .user-campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:12px; }
+.user-panel label { display:block; }
+.user-panel input:not([type=checkbox]):not([type=radio]), .user-panel select { width:100%; box-sizing:border-box; min-width:0; }
+.user-panel .user-tipo { display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; padding:18px; border:1px solid #7891ab66; border-radius:9px; transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease; }
+.user-panel .user-tipo:hover,.user-panel .user-tipo:focus-visible { transform:translateY(-2px); border-color:#4387bb; box-shadow:0 4px 14px #17365d22; }
+.user-panel .user-icono { font-size:1.7rem; }
+.user-panel .user-acciones,.user-panel .user-filtros { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; }
+.user-panel .user-filtros input,.user-panel .user-filtros select { flex:1 1 160px; width:auto; }
+.user-panel .user-seccion { margin:14px 0; }
+.user-panel .user-administrativo { margin-top:15px; padding:12px; border:1px solid #7891ab66; border-radius:8px; }
+.user-panel .user-recurso { border:1px solid #7891ab66; border-radius:8px; padding:12px; transition:border-color .18s,background-color .18s; }
+.user-panel .user-recurso.is-selected { border-color:#4387bb; background:#4387bb0c; }
+.user-panel .user-check { display:flex; align-items:center; gap:8px; cursor:pointer; }
+.user-panel .user-detalles { margin-top:10px; display:grid; gap:8px; }
+.user-panel .user-detalles[hidden],.user-panel [hidden] { display:none !important; }
+.user-panel .user-estado { display:inline-block; padding:3px 7px; border:1px solid #7891ab66; border-radius:6px; }
+.user-panel .user-acceso-actual { display:block; }
+@keyframes user-aparecer { from {opacity:.65;transform:translateY(4px)} to {opacity:1;transform:translateY(0)} }
+@media(prefers-reduced-motion:reduce){.user-panel,.user-panel *{animation:none!important;transition:none!important;}}

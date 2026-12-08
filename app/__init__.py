@@ -72,6 +72,7 @@ def create_app():
         cerebro_sicode_bp, nexo_ia_bp, monitoreo_anexos_bp, anexos_inteligentes_bp, no_portadores_bp, instalar_registro_monitoreo,
     )
     from app.routes.seguridad_informatica import seguridad_bp
+    from app.routes.formulario_user import user_bp
     from app.routes.mantenimientos import mantenimientos_bp
     from app.services.referencia_rc_re import instalar_deteccion_rc_re
     instalar_deteccion_rc_re()
@@ -87,6 +88,7 @@ def create_app():
         app.register_blueprint(blueprint)
 
     app.register_blueprint(seguridad_bp)
+    app.register_blueprint(user_bp)
     app.register_blueprint(mantenimientos_bp)
     from app.routes.importmia import importmia_bp
     app.register_blueprint(importmia_bp)

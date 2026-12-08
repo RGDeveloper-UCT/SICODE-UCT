@@ -114,6 +114,8 @@ def _completar_vinculacion(form):
     if persona:
         form.usuario_solicitante.data = persona.nombre_completo
         form.coordinacion_area.data = persona.coordinacion
+        if not (form.puesto_cargo.data or "").strip() and persona.puesto:
+            form.puesto_cargo.data = persona.puesto
         if not (form.nombre_firma_usuario.data or "").strip():
             form.nombre_firma_usuario.data = persona.nombre_completo
         # Solo asignación inequívoca: si hay varios equipos debe escoger uno.

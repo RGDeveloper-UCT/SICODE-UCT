@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Tipo de formulario USER — SICODE-UCT{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/formulario_user.css') }}">
+<section class="panel panel-ancho user-panel">
+  <div class="encabezado-modulo"><div><h1>📋 Nuevo Formulario USER</h1><p>Paso 1 de 2 · Seleccione el tipo de gestión</p></div><a class="boton-secundario" href="{{ url_for('formulario_user.inicio') }}">← Volver</a></div>
+  <div class="user-grid user-eleccion">
+    {% for c,n in tipos.items() %}
+    <a class="tarjeta user-tipo" href="{{ url_for('formulario_user.nuevo',tipo=c) }}">
+      <span class="user-icono" aria-hidden="true">{{ {'CREACION':'👤','REINICIO':'🔑','INACTIVACION':'🔒','RECTIFICACION':'📝'}[c] }}</span>
+      <strong>{{ n }}</strong>
+      <span>{{ {'CREACION':'Registrar cuentas y accesos','REINICIO':'Documentar restablecimiento','INACTIVACION':'Documentar deshabilitación','RECTIFICACION':'Registrar correcciones autorizadas'}[c] }}</span>
+      <small>Continuar →</small></a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
