@@ -9,9 +9,9 @@ RECURSOS = {"WINDOWS": "Cuenta de usuario de equipo de cómputo", "EAGLE": "Cuen
 ICONOS = {"WINDOWS": "🖥️", "EAGLE": "📍", "CORREO": "✉️", "VPN": "🔒", "CAMARAS": "📷", "DATACENTER": "🗄️"}
 # Se congela una copia de los textos en cada registro emitido.
 COMPROMISO = {
-    "codigo": "FR-CSOD-CCT-03.1-01", "version": "01",
+    "codigo": "FR-CSOD-CCT-03.1-01", "version": "02",
     "obligaciones": [
-        "Contraseñas y autenticación. Utilizar contraseñas de 12 caracteres o más, combinando mayúsculas, minúsculas, números y caracteres especiales. Cambiarlas mensualmente y de inmediato ante sospecha de exposición; no compartirlas ni reutilizarlas. Habilitar el doble factor cuando esté disponible y no compartir códigos.",
+        "Contraseñas y autenticación. Utilizar contraseñas de 12 caracteres o más, combinando mayúsculas, minúsculas, números y caracteres especiales. Cambiarlas cada tres meses y de inmediato ante sospecha de exposición (por ejemplo, divulgación accidental, phishing, filtración de credenciales o acceso no autorizado); no compartirlas ni reutilizarlas. Habilitar el doble factor cuando esté disponible y no compartir códigos.",
         "Uso seguro de recursos. Utilizar equipos y cuentas únicamente para funciones autorizadas. Bloquear el equipo al ausentarse y cerrar sesiones al finalizar. No instalar software ni conectar dispositivos externos sin autorización; mantener activas las protecciones institucionales.",
         "Confidencialidad y privilegios. Proteger la información institucional; no divulgarla, copiarla ni transferirla sin autorización. Utilizar solo los canales, cuentas, roles y privilegios asignados e informar accesos indebidos o cambios de funciones.",
     ],
