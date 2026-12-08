@@ -161,3 +161,22 @@ def test_exportacion_colectiva_respeta_filtro_y_sanitiza_excel(entorno):
     sheet=load_workbook(BytesIO(xlsx.data)).active
     assert sheet.max_row==5 and sheet["J4"].value=="'=1+1"
     assert sheet["E4"].value=="*********0001"
+
+
+def test_logo_institucional_no_mueve_texto(tmp_path, monkeypatch):
+    from PIL import Image
+    from app.services import formulario_user_pdf as servicio
+    logo = tmp_path / "logo.png"
+    monkeypatch.setattr(servicio, "LOGO_MINGOB", logo)
+    f = SimpleNamespace(numero="CSOD-USR-2026-000001", tipo="CREACION", fecha=date(2026,6,2),
+        ficha={"nombre_completo":"PERSONA DE PRUEBA","cui":"0000000000001","puesto":"Analista",
+               "jefe_inmediato":"JEFE DE PRUEBA","puesto_jefe_inmediato":"Director"},
+        recursos=[{"codigo":"WINDOWS","nombre":RECURSOS["WINDOWS"],"cuenta":"prueba","perfil":"Usuario"}],
+        compromiso=COMPROMISO,numero_oficio=None,vigencia=None)
+    sin_logo = PdfReader(servicio.generar_pdf(f))
+    Image.new("RGBA",(440,176),(23,54,93,255)).save(logo)
+    con_logo = PdfReader(servicio.generar_pdf(f))
+    assert len(con_logo.pages)==1
+    assert con_logo.pages[0].mediabox == sin_logo.pages[0].mediabox
+    assert con_logo.pages[0].extract_text()==sin_logo.pages[0].extract_text()
+    assert len(con_logo.pages[0].images)==1
