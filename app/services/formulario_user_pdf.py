@@ -1,7 +1,10 @@
 """PDF oficio 8.5 x 13. Sin iconos; no trunca ni deja desbordar el contenido."""
 from io import BytesIO
+from pathlib import Path
+import logging
 from xml.sax.saxutils import escape
 from reportlab.lib import colors
+from reportlab.lib.utils import ImageReader
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, Table, TableStyle
@@ -17,6 +20,23 @@ MARGEN = 30
 AZUL = colors.HexColor("#17365D")
 BORDE = colors.HexColor("#AAB8C8")
 ANCHO_UTIL = ANCHO - 2*MARGEN
+LOGO_MINGOB = Path(__file__).resolve().parents[1] / 'static' / 'img' / 'mingob_uct_logo.png'
+
+
+def _dibujar_logo(c):
+    # Área libre a la izquierda de las tres líneas centradas del encabezado.
+    # No participa en el flujo de texto ni altera las coordenadas existentes.
+    if not LOGO_MINGOB.is_file():
+        return
+    try:
+        imagen = ImageReader(str(LOGO_MINGOB))
+        ancho, alto = imagen.getSize()
+        escala = min(120 / ancho, 39 / alto)
+        w, h = ancho * escala, alto * escala
+        c.drawImage(imagen, MARGEN, ALTO - MARGEN - h, width=w, height=h, mask='auto')
+    except (OSError, ValueError):
+        logging.getLogger(__name__).warning('No se pudo cargar el logo institucional de Formulario USER', exc_info=True)
+
 
 def _fecha(valor):
     return valor.strftime("%d/%m/%Y") if valor else ""
@@ -88,6 +108,7 @@ def generar_pdf(formulario):
     memoria = BytesIO()
     c = Canvas(memoria, pagesize=(ANCHO, ALTO))
     c.setTitle(formulario.numero)
+    _dibujar_logo(c)
     y = ALTO-MARGEN
     for obj,w,h,espacio in piezas:
         obj.drawOn(c, MARGEN+(ANCHO_UTIL-w)/2, y-h)
