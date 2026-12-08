@@ -190,7 +190,19 @@ jobs:
           python -m flask --app run.py db current
           python -m flask --app run.py db heads
 
+      # Las migraciones crean tablas adicionales que no están en los modelos ORM.
+      # Los fixtures de pytest usan create_all/drop_all; deben trabajar en otra BD.
+      - name: Crear base independiente para pytest
+        env:
+          PGPASSWORD: sicode_ci
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          createdb -h 127.0.0.1 -U sicode sicode_coordinacion_test
+
       - name: Probar concurrencia, Monitoreo y Analisis de riesgo en PostgreSQL
+        env:
+          DATABASE_URL: "postgresql://sicode:sicode_ci@127.0.0.1:5432/sicode_coordinacion_test"
         run: >-
           pytest -q
           tests/test_auditoria_hardening.py

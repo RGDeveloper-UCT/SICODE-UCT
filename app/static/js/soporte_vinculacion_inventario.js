@@ -55,12 +55,13 @@
     const q = texto(busqueda?.value);
     for (const o of opciones()) o.hidden = !!q && !texto(o.textContent + ' ' + (o.dataset.serie || '')).includes(q);
   }
-  function actualizarPorPersonal() {
+  function actualizarPorPersonal(cambio = false) {
     const p = personal?.selectedOptions[0];
     const id = personal?.value;
     if (p && id && id !== '0') {
       escribir('usuario_solicitante', p.dataset.nombre);
       escribir('coordinacion_area', p.dataset.area);
+      if (cambio || !campo('puesto_cargo')?.value) escribir('puesto_cargo', p.dataset.puesto);
       escribir('nombre_firma_usuario', p.dataset.nombre);
     }
     const asignados = opciones().filter(o => id && id !== '0' &&
@@ -87,7 +88,7 @@
     if (!campo('nombre_firma_tecnico')?.value) escribir('nombre_firma_tecnico', event.target.value);
   });
   equipo?.addEventListener('change', actualizarFicha);
-  personal?.addEventListener('change', actualizarPorPersonal);
+  personal?.addEventListener('change', () => actualizarPorPersonal(true));
   busqueda?.addEventListener('input', () => {
     // La búsqueda manual siempre permite encontrar equipos del inventario completo.
     for (const o of opciones()) o.hidden = false;

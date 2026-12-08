@@ -17,11 +17,18 @@ from app.models.usuario import Usuario
 from app.models.personal_institucional import PersonalInstitucional
 from app.services.catalogo_institucional import COORDINACIONES
 from app.services.bitacora_service import registrar_bitacora
+from app.services.personal_uct_service import ampliados, validar_cui, auditable, CAMPOS_AMPLIADOS
 
 seguridad_bp = Blueprint("seguridad", __name__, url_prefix="/coordinacion/seguridad")
 TIPOS = ("COMPUTADORA", "PORTATIL", "SERVIDOR", "TABLETA", "MOVIL", "IMPRESORA", "ESCANER", "MULTIFUNCIONAL", "MONITOR", "TECLADO", "MOUSE", "PROYECTOR", "UPS", "SWITCH", "ROUTER", "TELEFONO_IP", "OTRO")
 ESTADOS = ("ACTIVO", "EN_REVISION", "FUERA_DE_SERVICIO", "BAJA")
 ACCESOS = ("INTERNO", "REMOTO", "AMBOS", "SIN_ACCESO")
+
+@seguridad_bp.after_request
+def proteger_cache_personal(respuesta):
+    if request.endpoint in {"seguridad.personal_uct", "seguridad.actualizar_personal", "seguridad.registrar_personal_directorio", "seguridad.exportar_personal"}:
+        respuesta.headers["Cache-Control"] = "private, no-store"
+    return respuesta
 
 def _editar_permitido():
     if not current_user.puede_modificar:
@@ -54,6 +61,7 @@ def _campos_personal(formulario):
         "apellido": apellido,
         "coordinacion": coordinacion,
         "activo": estado == "si",
+        **ampliados(formulario),
     }
 
 def _datos():
@@ -189,7 +197,9 @@ def personal_uct():
         consulta = consulta.filter(or_(
             PersonalInstitucional.nombre.ilike(patron),
             PersonalInstitucional.apellido.ilike(patron),
-            PersonalInstitucional.coordinacion.ilike(patron)))
+            PersonalInstitucional.coordinacion.ilike(patron),
+            (PersonalInstitucional.nombre + " " + PersonalInstitucional.apellido).ilike(patron),
+            *([PersonalInstitucional.puesto.ilike(patron)] if current_user.puede_modificar else [])))
     personas = consulta.order_by(PersonalInstitucional.nombre,
         PersonalInstitucional.apellido).paginate(
         page=max(1, request.args.get("page", 1, type=int)), per_page=25, error_out=False)
@@ -199,16 +209,17 @@ def personal_uct():
 @seguridad_bp.route("/personal/exportar/", methods=["GET", "POST"])
 @login_required
 def exportar_personal():
+    permitidos = {k: v for k, v in CAMPOS_PERSONAL.items() if current_user.puede_modificar or k not in CAMPOS_AMPLIADOS}
     if request.method == "GET":
-        return render_template("seguridad/exportar_personal.html", campos=CAMPOS_PERSONAL)
+        return render_template("seguridad/exportar_personal.html", campos=permitidos)
     formato = request.form.get("formato", "")
     if formato not in ("xlsx", "pdf"):
         abort(400)
     try:
-        columnas = seleccionar_campos(request.form.getlist("campos"))
+        columnas = seleccionar_campos(request.form.getlist("campos"), permitidos)
     except ValueError as error:
         flash(str(error), "warning")
-        return render_template("seguridad/exportar_personal.html", campos=CAMPOS_PERSONAL), 400
+        return render_template("seguridad/exportar_personal.html", campos=permitidos), 400
     # El directorio completo se exporta, no solo los resultados de una página.
     personas = PersonalInstitucional.query.order_by(
         PersonalInstitucional.apellido, PersonalInstitucional.nombre, PersonalInstitucional.id
@@ -329,6 +340,31 @@ def agregar_personal():
     flash("Responsable agregado a Personal Institucional.", "success")
     return redirect(url_for("seguridad.nuevo", **{request.form.get("destino", "responsable"): persona.id}))
 
+@seguridad_bp.route("/personal/registrar", methods=["GET", "POST"])
+@login_required
+def registrar_personal_directorio():
+    _editar_permitido()
+    if request.method == "POST":
+        try:
+            valores = _campos_personal(request.form)
+            validar_cui(valores.get("cui"))
+            candidatos = PersonalInstitucional.query.filter_by(nombre=valores["nombre"], apellido=valores["apellido"]).all()
+            if any(p.coordinacion == valores["coordinacion"] or not p.cui or not valores.get("cui") for p in candidatos):
+                raise ValueError("Existe un registro coincidente. Revise PERSONAL UCT antes de crear otro.")
+            persona = PersonalInstitucional(**valores)
+            db.session.add(persona)
+            db.session.flush()
+            registrar_bitacora("CREAR_PERSONAL_INSTITUCIONAL", "PERSONAL UCT",
+                usuario_id=current_user.id, entidad="PersonalInstitucional", entidad_id=persona.id,
+                descripcion="Alta desde el directorio", datos_posteriores=auditable(valores), commit=False)
+            db.session.commit()
+            flash("Personal registrado correctamente.", "success")
+            return redirect(url_for("seguridad.personal_uct"))
+        except (ValueError, IntegrityError) as error:
+            db.session.rollback()
+            flash(str(error) if isinstance(error, ValueError) else "Revise los identificadores duplicados.", "warning")
+    return render_template("seguridad/editar_personal_uct.html", persona=None, coordinaciones=COORDINACIONES)
+
 @seguridad_bp.route("/personal/<int:persona_id>/editar", methods=["GET", "POST"])
 @login_required
 def actualizar_personal(persona_id):
@@ -341,12 +377,8 @@ def actualizar_personal(persona_id):
             motivo = _normalizar(request.form.get("motivo"), 500)
             if not motivo:
                 raise ValueError("Indique el motivo de la actualización.")
-            anterior = {
-                "nombre": persona.nombre,
-                "apellido": persona.apellido,
-                "coordinacion": persona.coordinacion,
-                "activo": bool(persona.activo),
-            }
+            validar_cui(valores.get("cui"), persona.id)
+            anterior = {k: getattr(persona, k) for k in valores}
             if valores == anterior:
                 flash("No hay cambios para actualizar.", "warning")
             else:
@@ -368,8 +400,8 @@ def actualizar_personal(persona_id):
                     entidad="PersonalInstitucional",
                     entidad_id=persona.id,
                     descripcion=f"Actualización de personal UCT: registro {persona.id}",
-                    datos_anteriores=anterior,
-                    datos_posteriores=valores,
+                    datos_anteriores=auditable(anterior),
+                    datos_posteriores=auditable(valores),
                     motivo=motivo,
                     commit=False,
                 )

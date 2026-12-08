@@ -64,7 +64,7 @@
                     <select name="personal_institucional_id" id="personal_institucional_id">
                         {% for valor,etiqueta in form.personal_institucional_id.choices %}
                         {% set p = personal_opciones.get(valor) %}
-                        <option value="{{ valor }}" data-nombre="{{ p.nombre_completo if p else '' }}" data-area="{{ p.coordinacion if p else '' }}" {% if form.personal_institucional_id.data == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        <option value="{{ valor }}" data-nombre="{{ p.nombre_completo if p else '' }}" data-area="{{ p.coordinacion if p else '' }}" data-puesto="{{ p.puesto or '' if p else '' }}" {% if form.personal_institucional_id.data == valor %}selected{% endif %}>{{ etiqueta }}</option>
                         {% endfor %}
                     </select>
                     <small>Al seleccionar, reutiliza nombre y coordinación.</small>

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Formulario USER — SICODE-UCT{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/formulario_user.css') }}">
+<section class="panel panel-ancho user-panel">
+  <div class="encabezado-modulo"><div><h1>📋 Formulario USER</h1><p>Coordinación · Control de Seguridad Informática · Registro de usuarios y accesos</p></div>
+    <a class="boton-secundario" href="{{ url_for('seguridad.inicio') }}">← Inventario Tecnológico</a></div>
+  <div class="user-grid">
+    {% for codigo,nombre in tipos.items() %}
+    <a class="tarjeta user-tipo" href="{{ url_for('formulario_user.inicio',tipo=codigo,personal_id=request.args.get('personal_id')) }}">
+      <span aria-hidden="true">{{ {'CREACION':'👤','REINICIO':'🔑','INACTIVACION':'🔒','RECTIFICACION':'📝'}[codigo] }}</span><strong>{{ conteos[codigo] }}</strong><span>{{ nombre }}</span></a>
+    {% endfor %}
+  </div>
+  <div class="user-acciones">
+    <a class="boton" href="{{ url_for('formulario_user.elegir') }}">＋ Nuevo formulario</a>
+    <a class="boton-secundario" href="{{ url_for('seguridad.personal_uct') }}">👥 PERSONAL UCT</a>
+  </div>
+  <form method="get" class="tarjeta user-filtros">
+    <input name="q" value="{{ request.args.get('q','') }}" maxlength="120" placeholder="Buscar nombre o número de control" aria-label="Buscar formulario">
+    <select name="tipo" aria-label="Tipo"><option value="">Todos los tipos</option>{% for c,n in tipos.items() %}<option value="{{ c }}" {% if request.args.get('tipo')==c %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>{% for c,n in [('pendiente','Pendiente de firma'),('firmado','Firmado'),('ejecutado','Ejecutado')] %}<option value="{{ c }}" {% if request.args.get('estado')==c %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    <select name="coordinacion" aria-label="Coordinación actual"><option value="">Todas las coordinaciones</option>{% for c in coordinaciones %}<option value="{{ c }}" {% if request.args.get('coordinacion')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    <label>Desde<input type="date" name="desde" value="{{ request.args.get('desde','') }}"></label>
+    <label>Hasta<input type="date" name="hasta" value="{{ request.args.get('hasta','') }}"></label>
+    {% if request.args.get('personal_id') %}<input type="hidden" name="personal_id" value="{{ request.args.get('personal_id') }}">{% endif %}
+    <button class="boton" type="submit">Buscar</button><a class="boton-secundario" href="{{ url_for('formulario_user.inicio') }}">Limpiar</a>
+  </form>
+  <div class="user-acciones">
+    {% for formato,etiqueta in [('xlsx','📗 Exportar Excel'),('pdf','📄 Exportar PDF')] %}
+    <a class="boton-secundario" href="{{ url_for('formulario_user.exportar',formato=formato,**filtros) }}">{{ etiqueta }}</a>{% endfor %}
+    <small>Exportación de todos los resultados del filtro, no solo esta página.</small>
+  </div>
+  <div style="overflow-x:auto"><table class="tabla"><thead><tr><th>No. de control</th><th>Fecha</th><th>Nombre completo</th><th>Tipo de gestión</th><th>Recursos</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+  {% for f in registros.items %}
+    <tr><td>{{ f.numero }}</td><td>{{ f.fecha.strftime('%d/%m/%Y') }}</td><td>{{ f.ficha.nombre_completo }}</td><td>{{ tipos[f.tipo] }}</td><td>{{ f.recursos|length }}</td><td><span class="user-estado">{{ f.estado }}</span></td>
+    <td><a href="{{ url_for('formulario_user.detalle',formulario_id=f.id) }}">Consultar</a> · <a href="{{ url_for('formulario_user.archivo',formulario_id=f.id,formato='pdf') }}">PDF</a> · <a href="{{ url_for('formulario_user.archivo',formulario_id=f.id,formato='xlsx') }}">Excel</a></td></tr>
+  {% else %}<tr><td colspan="7">No hay formularios registrados para esta búsqueda.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if registros.pages>1 %}<p>Página {{ registros.page }} de {{ registros.pages }} ·
+  {% if registros.has_prev %}<a href="{{ url_for('formulario_user.inicio',page=registros.prev_num,**filtros) }}">Anterior</a>{% endif %}
+  {% if registros.has_next %}<a href="{{ url_for('formulario_user.inicio',page=registros.next_num,**filtros) }}">Siguiente</a>{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

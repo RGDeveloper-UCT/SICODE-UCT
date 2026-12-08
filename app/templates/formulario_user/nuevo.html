@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ tipos[tipo] }} — Formulario USER{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/formulario_user.css') }}">
+<section class="panel panel-ancho user-panel">
+  <div class="encabezado-modulo"><div><h1>📋 {{ tipos[tipo] }}</h1><p>Paso 2 de 2 · Formulario USER · SICODE-UCT</p></div>
+    <a class="boton-secundario" href="{{ url_for('formulario_user.elegir') }}">← Cambiar tipo</a></div>
+  <form method="post" id="user-form" data-personal-url="{{ url_for('formulario_user.datos_personal',persona_id=0) }}" data-post="{{ 'si' if request.method=='POST' else 'no' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="tarjeta user-seccion">
+      <h2>I. Identificación del usuario</h2>
+      <p>Control automático al guardar. Seleccione personal existente o registre a una persona nueva.</p>
+      <div class="user-campos">
+        <label>Nombre completo del usuario *
+          <select name="personal_id" id="user-personal" required>
+            <option value="">Seleccione de PERSONAL UCT</option>
+            <option value="nuevo" {% if request.form.get('personal_id')=='nuevo' %}selected{% endif %}>＋ AGREGAR NUEVO PERSONAL</option>
+            {% for p in personas %}<option value="{{ p.id }}" {% if request.form.get('personal_id')==p.id|string %}selected{% endif %}>{{ p.nombre_completo }}{% if not p.activo %} (Inactivo){% endif %} · #{{ p.id }}</option>{% endfor %}
+          </select></label>
+        <label>FECHA *<input type="date" name="fecha" required value="{{ request.form.get('fecha',hoy) }}"></label>
+      </div>
+      <p id="user-aviso" role="status" aria-live="polite"></p>
+      <div id="user-ficha">
+        <div class="user-campos" id="user-nombres">
+          <label>Nombres *<input name="nombre" maxlength="100" value="{{ request.form.get('nombre','') }}" style="text-transform:uppercase"></label>
+          <label>Apellidos *<input name="apellido" maxlength="120" value="{{ request.form.get('apellido','') }}" style="text-transform:uppercase"></label>
+        </div>
+        <div class="user-campos">
+          {% for c,n,largo in [('cui','DPI/CUI',13),('puesto','Puesto',160),('jefe_inmediato','Jefe inmediato',220),('puesto_jefe_inmediato','Puesto del jefe inmediato',160)] %}
+          <label>{{ n }} *<input name="{{ c }}" maxlength="{{ largo }}" required value="{{ request.form.get(c,'') }}" autocomplete="off" {% if c=='cui' %}inputmode="numeric" pattern="[0-9]{13}"{% endif %}></label>
+          {% endfor %}
+        </div>
+        <fieldset class="user-administrativo"><legend>👥 Información exclusiva de PERSONAL UCT (no se imprime)</legend>
+          <div class="user-campos">
+            <label>Coordinación *<select name="coordinacion" required><option value="">Seleccione una coordinación</option>{% for c in coordinaciones %}<option value="{{ c }}" {% if request.form.get('coordinacion')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+            <label>Estado del personal *<select name="activo"><option value="si" {% if request.form.get('activo','si')=='si' %}selected{% endif %}>Activo</option><option value="no" {% if request.form.get('activo')=='no' %}selected{% endif %}>Inactivo</option></select></label>
+          </div><small>Se guardará o actualizará el mismo registro del directorio. Inactivar una cuenta no inactiva automáticamente a la persona.</small>
+        </fieldset>
+      </div>
+    </div>
+    <div class="tarjeta user-seccion">
+      <h2>II. Administración de cuentas y accesos</h2>
+      <p>Seleccione únicamente los recursos a incluir en el PDF. No ingrese contraseñas ni códigos de autenticación.</p>
+      <div class="user-grid">
+      {% for c,n in recursos.items() %}
+      <div class="user-recurso" data-recurso="{{ c }}">
+        <label class="user-check"><input type="checkbox" name="recursos" value="{{ c }}" {% if c in request.form.getlist('recursos') %}checked{% endif %}><span aria-hidden="true">{{ iconos[c] }}</span><strong>{{ n }}</strong></label>
+        <div class="user-detalles">
+          <small class="user-acceso-actual" aria-live="polite"></small>
+          <label>{{ 'Correo electrónico' if c=='CORREO' else 'Cuenta / identificación' }}<input name="cuenta_{{ c }}" maxlength="120" autocomplete="off" value="{{ request.form.get('cuenta_'+c,'') }}"></label>
+          <label>Rol, perfil o acceso<input name="perfil_{{ c }}" maxlength="120" autocomplete="off" value="{{ request.form.get('perfil_'+c,'') }}"></label>
+        </div>
+      </div>
+      {% endfor %}
+      </div>
+      <div class="user-campos" style="margin-top:14px">
+        <label>Número de oficio (si corresponde)<input name="numero_oficio" maxlength="80" value="{{ request.form.get('numero_oficio','') }}"></label>
+        <label>Vigencia (si es temporal)<input type="date" name="vigencia" value="{{ request.form.get('vigencia','') }}"></label>
+      </div>
+      <p id="user-contador" aria-live="polite"></p>
+    </div>
+    <div class="tarjeta user-seccion">
+      <h2>III–V. Compromiso de seguridad y firmas</h2>
+      <p>Se incorporan automáticamente las obligaciones, la declaración, las recomendaciones, los canales de reporte y las cuatro firmas físicas (usuario, jefe inmediato, técnico y director). El PDF utiliza la FECHA indicada arriba para las cuatro firmas.</p>
+      <p>El formulario se registra como pendiente de firma. La constancia física y la ejecución se registran después, sin almacenar archivos firmados ni credenciales.</p>
+    </div>
+    <div class="user-acciones"><button type="submit" class="boton" id="user-guardar">Guardar formulario y actualizar PERSONAL UCT</button><a class="boton-secundario" href="{{ url_for('formulario_user.inicio') }}">Cancelar</a></div>
+    <noscript><p>Active JavaScript para recuperar automáticamente los datos de PERSONAL UCT. La validación final siempre se realiza en el servidor.</p></noscript>
+  </form>
+</section>
+<script src="{{ url_for('static',filename='js/formulario_user.js') }}" defer></script>
+{% endblock %}

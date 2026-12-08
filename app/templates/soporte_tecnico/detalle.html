@@ -11,6 +11,7 @@
         </div>
         <div class="acciones-detalle">
             <a class="boton-cancelar" href="{{ url_for('soporte_tecnico.listado') }}">Volver</a>
+            {% if current_user.puede_modificar and boleta.personal_institucional_id %}<a class="boton-secundario" href="{{ url_for('formulario_user.inicio', personal_id=boleta.personal_institucional_id) }}">📋 Formularios USER</a>{% endif %}
             {% if not current_user.es_visor %}<a class="boton-secundario" href="{{ url_for('soporte_tecnico.editar', boleta_id=boleta.id) }}">Editar / cerrar</a><a class="boton-primario" href="{{ url_for('soporte_tecnico_pdf.generar_pdf_limpio', boleta_id=boleta.id) }}">Generar PDF</a>{% endif %}
         </div>
     </div>

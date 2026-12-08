@@ -8,21 +8,29 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
+from app.services.personal_uct_service import enmascarar_cui
 
 CAMPOS_PERSONAL = {
     "nombre": ("Nombre", lambda p: (p.nombre or "").upper()),
     "apellido": ("Apellido", lambda p: (p.apellido or "").upper()),
     "coordinacion": ("Coordinación", lambda p: p.coordinacion),
     "estado": ("Estado", lambda p: "Activo" if p.activo else "Inactivo"),
+    "cui": ("DPI/CUI (parcial)", lambda p: enmascarar_cui(p.cui)),
+    "puesto": ("Puesto", lambda p: p.puesto),
+    "jefe_inmediato": ("Jefe inmediato", lambda p: p.jefe_inmediato),
+    "puesto_jefe_inmediato": ("Puesto del jefe inmediato", lambda p: p.puesto_jefe_inmediato),
 }
 ORIGEN = "SICODE-UCT / Coordinación / Inventario Tecnológico / PERSONAL UCT"
 
 
-def seleccionar_campos(valores):
+def seleccionar_campos(valores, permitidos=None):
+    permitidos = CAMPOS_PERSONAL if permitidos is None else permitidos
+    if any(c != "todos" and c not in permitidos for c in valores):
+        raise ValueError("Debe elegir uno o más campos válidos.")
     if "todos" in valores:
-        return list(CAMPOS_PERSONAL)
+        return list(permitidos)
     seleccion = list(dict.fromkeys(valores))
-    if not seleccion or any(c not in CAMPOS_PERSONAL for c in seleccion):
+    if not seleccion or any(c not in permitidos for c in seleccion):
         raise ValueError("Debe elegir uno o más campos válidos.")
     return seleccion
 
