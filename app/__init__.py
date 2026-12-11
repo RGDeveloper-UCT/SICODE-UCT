@@ -92,6 +92,8 @@ def create_app():
     app.register_blueprint(mantenimientos_bp)
     from app.routes.importmia import importmia_bp
     app.register_blueprint(importmia_bp)
+    from app.routes.recepcion_documental import recepcion_documental_bp
+    app.register_blueprint(recepcion_documental_bp)
     instalar_registro_monitoreo(app)
 
     @click.command("nexo-revisar")
