@@ -43,3 +43,5 @@ from app.models.nexo import NexoPropuesta
 from app.models.no_portador import (NoPortador, UbicacionNP, DocumentoNP, AnexoNP, PrestamoNP, VerificacionNP, AlertaNP, TrasladoVirtualNP)
 
 from app.models.formulario_user import FormularioUser, AccesoPersonal
+
+from app.models.recepcion_documental import RecepcionDocumental
